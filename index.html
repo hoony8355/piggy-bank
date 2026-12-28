@@ -330,7 +330,7 @@ function setupTable(M,first){
 }
 function newMatch(diff,target,seat0){
  var defs=[seat0?{name:'AI-0',emoji:'🤖',persona:seat0}:{name:'나',emoji:'🧑',human:true}].concat(PERSONA.map(function(p){return{name:p.name,emoji:p.emoji,persona:p,tag:p.tag}}));
- var M={diff:diff,target:target,players:defs.map(mkPlayer),q:0,color:0,over:false,loser:-1,phase:'insert',log:[],stats:{dw:0,ds:0,ch:0,chOk:0},resets:0};
+ var M={diff:diff,target:target,players:defs.map(mkPlayer),q:0,color:0,over:false,loser:-1,phase:'next',log:[],stats:{dw:0,ds:0,ch:0,chOk:0},resets:0};
  setupTable(M,Math.floor(rnd()*4));
  return M;
 }
@@ -387,7 +387,7 @@ function doDoubt(M,d){
  checkEnd(M);
  return res;
 }
-function doPass(M){M.turn=M.cur.to;M.color^=1;M.q++;M.phase='next';M.cur=null}
+function doPass(M){M.turn=M.cur.to;M.color^=1;M.q++;M.phase='next';M.cur=null;checkEnd(M)}
 function castVoteE(M,i){if(M.votes.indexOf(i)<0)M.votes.push(i);return M.votes.length>=3}
 function nonVoter(M){for(var i=0;i<4;i++)if(M.votes.indexOf(i)<0)return i;return -1}
 function truthAll(M){var o={};Object.keys(M.pig).forEach(function(k){o[k]={b:M.pig[k].b,w:M.pig[k].w}});return o}
@@ -494,7 +494,7 @@ function startMatch(){
 }
 function setMsg(t){$('msg').textContent=t}
 function beginTurn(){
- if(!M||M.over)return;
+ if(!M||M.over||M.phase!=='next')return;
  M.phase='insert';clearDeadline();U.last=U.last||'';U.ins={b:1,w:0};
  var P=M.players[M.turn];
  render();
@@ -544,7 +544,7 @@ function passNoDoubt(){
  cancelTag('d');clearDeadline();
  U.last='의심 없음 → 다음 차례: '+who(M.players[M.cur.to]);
  doPass(M);render();
- later(.7,beginTurn,'t');
+ later(.7,function(){if(M&&M.over)endMatch();else beginTurn()},'t');
 }
 function skipDoubt(){
  if(!M||M.phase!=='doubt'||M.cur.to===0)return;
@@ -559,7 +559,7 @@ function doubtBy(i){
  if(R&&i===0&&res.ok)R.dw++;
  render();
  setMsg(res.ok?(who(M.players[i])+' 의심 성공!'):(who(M.players[i])+' 의심 실패…'));
- later(3.2,function(){if(!M)return;if(M.over)endMatch();else beginTurn()},'t');
+ later(3.2,function(){if(!M)return;if(M.over)endMatch();else{M.phase='next';beginTurn()}},'t');
 }
 function castVote(i){
  if(!M||M.over||M.phase==='reveal'||M.phase==='reset'||M.votes.indexOf(i)>=0)return false;
