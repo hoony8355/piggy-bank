@@ -382,12 +382,12 @@ function doDoubt(M,d){
  M.players[T].upper=0;delete M.pig[c.pid];
  M.players.forEach(function(P){delete P.bel[c.pid]});
  newPiggy(M,loser);
- logAdd(M,'🔓 '+c.pid+'번 개봉: 실제 '+COL[c.color]+' '+actual+'개, 대답 '+c.answer+'개 → '+(ok?'대답 틀림, ':'대답 맞음, ')+who(M.players[d])+(ok?' +1':' -1')+(ok?' / '+who(M.players[T])+' -1':''));
- M.turn=loser;M.color^=1;M.q++;M.phase='insert';M.cur=null;
+ logAdd(M,'🔓 '+c.pid+'번 개봉: 실제 '+COL[c.color]+' '+actual+'개, 대답 '+c.answer+'개 → '+(ok?('대답 맞음, '+who(M.players[d])+' -1'):('대답 틀림, '+who(M.players[d])+' +1 / '+who(M.players[T])+' -1')));
+ M.turn=loser;M.color^=1;M.q++;M.phase='next';M.cur=null;
  checkEnd(M);
  return res;
 }
-function doPass(M){M.turn=M.cur.to;M.color^=1;M.q++;M.phase='insert';M.cur=null}
+function doPass(M){M.turn=M.cur.to;M.color^=1;M.q++;M.phase='next';M.cur=null}
 function castVoteE(M,i){if(M.votes.indexOf(i)<0)M.votes.push(i);return M.votes.length>=3}
 function nonVoter(M){for(var i=0;i<4;i++)if(M.votes.indexOf(i)<0)return i;return -1}
 function truthAll(M){var o={};Object.keys(M.pig).forEach(function(k){o[k]={b:M.pig[k].b,w:M.pig[k].w}});return o}
@@ -495,7 +495,7 @@ function startMatch(){
 function setMsg(t){$('msg').textContent=t}
 function beginTurn(){
  if(!M||M.over)return;
- M.phase='insert';clearDeadline();U.last=U.last||'';
+ M.phase='insert';clearDeadline();U.last=U.last||'';U.ins={b:1,w:0};
  var P=M.players[M.turn];
  render();
  if(P.human){setMsg('내 차례예요. 동전을 넣고 넘길 사람을 고르세요.')}
@@ -559,7 +559,7 @@ function doubtBy(i){
  if(R&&i===0&&res.ok)R.dw++;
  render();
  setMsg(res.ok?(who(M.players[i])+' 의심 성공!'):(who(M.players[i])+' 의심 실패…'));
- later(3.2,function(){if(!M)return;if(M.over)endMatch();else{M.phase='insert';beginTurn()}},'t');
+ later(3.2,function(){if(!M)return;if(M.over)endMatch();else beginTurn()},'t');
 }
 function castVote(i){
  if(!M||M.over||M.phase==='reveal'||M.phase==='reset'||M.votes.indexOf(i)>=0)return false;
@@ -613,7 +613,7 @@ function finishReset(){
  if(M.over){endMatch();return}
  doReset(M);U.last='🔄 리셋: 모든 저금통이 흑1 백1로 새로 나뉘었어요';
  logAdd(M,'🔄 리셋 – 저금통 1~5번 새로 배분');
- M.phase='insert';render();
+ M.phase='next';render();
  later(1.5,beginTurn,'t');
 }
 
@@ -635,7 +635,7 @@ function renderSeats(){
 function stageHtml(){
  if(!M)return '';
  var c=M.cur,P,h;
- if(M.phase==='insert'){
+ if(M.phase==='insert'||M.phase==='next'){
   P=M.players[M.turn];
   h='<div class="big">'+P.emoji+'🐷</div><div class="line q">'+(P.human?'내 차례예요!':P.name+' 차례')+'</div><div class="line">아래 칸 '+P.lower+'번 저금통에 동전을 넣고 넘겨요</div>';
   if(U.last)h+='<div class="line fade">'+esc(U.last)+'</div>';
@@ -702,7 +702,7 @@ function renderPanel(){
  else if(M.phase==='reveal'){h='<div class="wait">저금통을 열어 확인하는 중…</div>'}
  else if(M.phase==='reset'){h='<div class="wait">🔄 리셋 진행 중…</div>'}
  else if(M.phase==='doubt'&&c.to===0){h='<div class="wait">내 대답에 대한 의심을 기다리는 중…</div>'}
- else{h='<div class="wait">'+(M.phase==='answer'?'컴퓨터가 대답하는 중…':'컴퓨터가 동전을 넣는 중…')+'</div>'}
+ else{h='<div class="wait">'+(M.phase==='answer'?'컴퓨터가 대답하는 중…':M.phase==='next'?'다음 차례 준비 중…':'컴퓨터가 동전을 넣는 중…')+'</div>'}
  el.innerHTML=h;
 }
 function renderLog(){
